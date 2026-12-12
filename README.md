@@ -33,7 +33,7 @@ On a multi-monitor Windows 10 or 11 setup with **Extend** mode, the lock screen 
 
 1. **Download** this repo (Code → Download ZIP) and extract it, or clone it:
    ```powershell
-   git clone https://github.com/charan2711/lockspan.git
+   git clone https://github.com/charan-r5/lockspan.git
    cd lockspan
    ```
 2. Open **Terminal (Admin)** (right-click the Start button) in that folder.
