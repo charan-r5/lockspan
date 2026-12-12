@@ -1,9 +1,9 @@
-# Installs LockScreenBoth: two scheduled tasks that run switch.ps1 when you lock and unlock.
+# Installs LockSpan: two scheduled tasks that run switch.ps1 when you lock and unlock.
 # Run from this folder:  powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$dest = Join-Path $env:LOCALAPPDATA 'LockScreenBoth'
+$dest = Join-Path $env:LOCALAPPDATA 'LockSpan'
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 Copy-Item -Path (Join-Path $here 'switch.ps1') -Destination $dest -Force
 $script = Join-Path $dest 'switch.ps1'
@@ -23,12 +23,12 @@ foreach ($t in @(@{ Name = 'Lock'; State = 7; Arg = 'lock' }, @{ Name = 'Unlock'
         -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" $($t.Arg)"
     $triggers = @($trigger)
     if ($t.Arg -eq 'unlock') { $triggers += New-ScheduledTaskTrigger -AtLogOn -User $user }   # also fix things up after a restart
-    Register-ScheduledTask -TaskPath '\LockScreenBoth\' -TaskName $t.Name -Trigger $triggers -Action $action `
+    Register-ScheduledTask -TaskPath '\LockSpan\' -TaskName $t.Name -Trigger $triggers -Action $action `
         -Principal $principal -Settings $settings -Force | Out-Null
 }
 
 Write-Host ''
-Write-Host 'LockScreenBoth is installed.' -ForegroundColor Green
+Write-Host 'LockSpan is installed.' -ForegroundColor Green
 Write-Host 'Press Windows + L to try it. The lock screen should appear on both screens.'
 Write-Host "A log is kept at $dest\log.txt"
 Write-Host 'To remove it, run uninstall.ps1 the same way.'

@@ -1,4 +1,4 @@
-# LockScreenBoth - shows the Windows lock screen on every display.
+# LockSpan - shows the Windows lock screen on every display.
 # On lock: remembers where your windows are and each screen's wallpaper, then switches displays to Duplicate.
 # On unlock (and at sign-in): switches back to Extend, then puts your windows and per-screen wallpapers back.
 # Uses only built-in Windows APIs (SetDisplayConfig, Get/SetWindowPlacement, IDesktopWallpaper).
@@ -10,7 +10,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$dataDir = Join-Path $env:LOCALAPPDATA 'LockScreenBoth'
+$dataDir = Join-Path $env:LOCALAPPDATA 'LockSpan'
 $posFile = Join-Path $dataDir 'winpos.txt'
 $wallFile = Join-Path $dataDir 'wallpapers.txt'
 $logFile = Join-Path $dataDir 'log.txt'
@@ -20,14 +20,14 @@ function Log($msg) {
     "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $Mode  $msg" | Add-Content -Path $logFile
 }
 
-if (-not ('LockScreenBoth.Native' -as [type])) {
+if (-not ('LockSpan.Native' -as [type])) {
     Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace LockScreenBoth {
+namespace LockSpan {
     [ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     public interface IDesktopWallpaper {
         void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitorID, [MarshalAs(UnmanagedType.LPWStr)] string wallpaper);
@@ -138,25 +138,25 @@ try {
     $monitors = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction SilentlyContinue | Where-Object Active).Count
     if ($Mode -eq 'lock') {
         if ($monitors -lt 2) { Log "only $monitors display(s) active, nothing to do"; return }
-        $walls = @([LockScreenBoth.Native]::SaveWallpapers())
+        $walls = @([LockSpan.Native]::SaveWallpapers())
         if ($walls.Count -ge 2) { $walls | Set-Content -Path $wallFile -Encoding UTF8 }
-        [LockScreenBoth.Native]::SaveWindows() | Set-Content -Path $posFile
-        $r = [LockScreenBoth.Native]::SetTopology([LockScreenBoth.Native]::SDC_TOPOLOGY_CLONE)
+        [LockSpan.Native]::SaveWindows() | Set-Content -Path $posFile
+        $r = [LockSpan.Native]::SetTopology([LockSpan.Native]::SDC_TOPOLOGY_CLONE)
         Log "switched to Duplicate (result $r)"
     }
     else {
         if ($monitors -lt 2) { Log "only $monitors display(s) active, nothing to do"; return }
         if (Test-Path $posFile) {
-            $r = [LockScreenBoth.Native]::SetTopology([LockScreenBoth.Native]::SDC_TOPOLOGY_EXTEND)
+            $r = [LockSpan.Native]::SetTopology([LockSpan.Native]::SDC_TOPOLOGY_EXTEND)
             Log "switched to Extend (result $r)"
             Start-Sleep -Milliseconds 1500   # give Windows time to bring the second screen back
-            $n = [LockScreenBoth.Native]::RestoreWindows((Get-Content -Path $posFile))
+            $n = [LockSpan.Native]::RestoreWindows((Get-Content -Path $posFile))
             Remove-Item -Path $posFile -Force
             Log "restored $n window(s)"
         }
         if (Test-Path $wallFile) {
             Start-Sleep -Milliseconds 500
-            $w = [LockScreenBoth.Native]::RestoreWallpapers((Get-Content -Path $wallFile -Encoding UTF8))
+            $w = [LockSpan.Native]::RestoreWallpapers((Get-Content -Path $wallFile -Encoding UTF8))
             Log "restored $w per-screen wallpaper(s)"
         }
     }
